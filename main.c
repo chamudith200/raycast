@@ -28,6 +28,7 @@ typedef struct {
     Vec2 pos;
     Vec2 dir;
     float speed;
+    float fov;
 }Camera;
 
 typedef struct {
@@ -48,6 +49,7 @@ typedef struct {
 int main_loop(Engine *engine); 
 int inti_engine(Engine *engine);
 void init_map(Engine *engine);
+void init_camera(Camera *camera);
 
 void clear_screen(Engine *engine, uint32_t color);
 
@@ -116,6 +118,7 @@ int inti_engine(Engine *engine) {
     }
 
     init_map(engine);
+    init_camera(&engine->camera);
     
     return 0;
 }
@@ -138,6 +141,17 @@ void init_map(Engine *engine) {
     // }
 }
 
+void init_camera(Camera *camera) { 
+    camera->pos.x = 4.0f;
+    camera->pos.y = 4.0f;
+
+    camera->dir.x = 1.0f;
+    camera->dir.y = 1.0f;
+
+    camera->speed = 0.1f;
+
+    camera->fov = 1.2;
+}
 
 // Set the pixel buffer for a one color
 void clear_screen(Engine *engine, uint32_t color) {
