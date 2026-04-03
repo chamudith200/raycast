@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
+#include <math.h>
 
 
 /*
@@ -26,9 +27,12 @@ typedef struct {
 
 typedef struct {
     Vec2 pos;
-    Vec2 dir;
-    float speed;
-    float fov;
+    Vec2 speed;
+    float yaw;
+
+    Vec2 forward;
+    Vec2 right;
+
 }Camera;
 
 typedef struct {
@@ -52,6 +56,9 @@ void init_map(Engine *engine);
 void init_camera(Camera *camera);
 
 void clear_screen(Engine *engine, uint32_t color);
+
+Vec2 normalize_vec2(Vec2 *vec);
+void DDA(Engine *engine);
 
 
 int main() {
@@ -85,6 +92,7 @@ int main_loop(Engine *engine) {
 
         // Clear the screen
         clear_screen(engine, 0x0000FFFF);
+        DDA(engine);
 
         SDL_RenderClear(engine->renderer);
         SDL_RenderCopy(engine->renderer, engine->screen_tex, NULL, NULL);
@@ -145,12 +153,8 @@ void init_camera(Camera *camera) {
     camera->pos.x = 4.0f;
     camera->pos.y = 4.0f;
 
-    camera->dir.x = 1.0f;
-    camera->dir.y = 1.0f;
+    camera->yaw = 1.2f;
 
-    camera->speed = 0.1f;
-
-    camera->fov = 1.2;
 }
 
 // Set the pixel buffer for a one color
@@ -161,5 +165,63 @@ void clear_screen(Engine *engine, uint32_t color) {
      if (SDL_LockTexture(engine->screen_tex, NULL, &pixel_ptr, &pitch) == 0) {
          SDL_memset4(pixel_ptr, color, RES_HEIGHT * RES_WIDTH);
          SDL_UnlockTexture(engine->screen_tex);
+    }
+}
+
+
+Vec2 normalize_vec2(Vec2 *vec) {
+    float w = sqrtf(vec->x*vec->x + vec->y*vec->y);
+    Vec2 tmp = {0};
+    if (w != 0) {
+        tmp.x = vec->x / w;
+        tmp.y = vec->y / w;
+        return tmp;
+    }
+}
+
+// It's raymarching
+void DDA(Engine *engine) {
+    Camera camera = engine->camera;
+    // foward vector
+    camera.forward.x = cos(camera.yaw);
+    camera.forward.y = sin(camera.yaw);
+
+    // right vector
+    camera.right.x = camera.forward.y;
+    camera.right.y = -camera.forward.x;
+
+    // for every x we fire a ray
+    for (int i = 0; i < RES_WIDTH; i ++) {
+        Vec2 ray;
+        ray.x = camera.forward.x + (((camera.right.x / RES_WIDTH) * i) - 0.5);
+        ray.y = camera.forward.y + (((camera.right.y / RES_WIDTH) * i) - 0.5);
+
+        // Now we have a ray so we fire it forward
+        int posX_start = (int)camera.pos.x;
+        int posY_start = (int)camera.pos.y;
+
+        Vec2 newPos;
+        int running = 1;
+        
+        // keep walking unyill found a wall
+        while (running) {
+            // Get the new position after taking one step and whereit sits on the grid
+            newPos.x = camera.pos.x + ray.x;
+            newPos.y = camera.pos.y + ray.y;
+
+            int posX_new = (int)newPos.x;
+            int posY_new = (int)newPos.y;
+
+            if (engine->map[posX_new][posY_new] == MAP_WALL) {
+                float xLen = newPos.x - camera.pos.x;
+                float yLen = newPos.y - camera.pos.y;
+                
+                float len = xLen*xLen + yLen*yLen;
+                // Draw the wall
+
+                running = 0;
+                break;
+            }
+        }
     }
 }
