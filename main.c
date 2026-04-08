@@ -196,9 +196,12 @@ void DDA(Engine *engine) {
         ray.x = camera.forward.x + (((camera.right.x / RES_WIDTH) * i) - 0.5);
         ray.y = camera.forward.y + (((camera.right.y / RES_WIDTH) * i) - 0.5);
 
+        ray = normalize_vec2(&ray);
+
         // Now we have a ray so we fire it forward
         int posX_start = (int)camera.pos.x;
         int posY_start = (int)camera.pos.y;
+
 
         Vec2 newPos;
         int running = 1;
